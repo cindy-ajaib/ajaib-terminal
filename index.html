@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMRI Buy Order — Ajaib Terminal Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0e1018;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, 'Inter', sans-serif;
+      padding: 2rem;
+    }
+
+    .panel { width: 300px; background: #1a1d24; border-radius: 12px; overflow: hidden; color: #e0e0e0; font-size: 13px; }
+
+    .panel-header { background: #15171e; padding: 10px 14px; border-bottom: 0.5px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; }
+    .stock-badge { display: flex; align-items: center; gap: 7px; }
+    .stock-icon { width: 22px; height: 22px; border-radius: 50%; background: #2a2d38; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: #aaa; }
+    .stock-name { font-size: 12px; font-weight: 500; color: #fff; }
+    .stock-sub { font-size: 10px; color: #666; margin-top: 1px; }
+    .price-block { text-align: right; }
+    .price-main { font-size: 16px; font-weight: 600; color: #fff; }
+    .price-change { font-size: 11px; color: #4ADE80; }
+
+    .tab-row { display: flex; }
+    .tab { flex: 1; padding: 9px 0; text-align: center; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+    .tab.buy-active { background: #1a6fd4; color: #fff; }
+    .tab.sell-inactive { background: rgba(255,255,255,0.03); color: #666; }
+    .tab.sell-active { background: #e2445c; color: #fff; }
+    .tab.buy-inactive { background: rgba(255,255,255,0.03); color: #666; }
+
+    .ot-row { display: flex; gap: 6px; padding: 10px 14px 8px; }
+    .ot-btn { flex: 1; padding: 5px 0; border-radius: 6px; font-size: 11px; font-weight: 500; border: 0.5px solid rgba(255,255,255,0.12); cursor: pointer; background: transparent; color: #999; text-align: center; transition: all 0.15s; }
+    .ot-btn.active { background: rgba(26,111,212,0.22); border-color: #1a6fd4; color: #60a5fa; }
+
+    .field-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; }
+    .field-label { color: #777; font-size: 12px; }
+    .stepper { display: flex; align-items: center; gap: 6px; }
+    .step-btn { width: 24px; height: 24px; border-radius: 5px; background: rgba(255,255,255,0.07); border: 0.5px solid rgba(255,255,255,0.1); color: #ccc; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.1s; user-select: none; }
+    .step-btn:hover { background: rgba(255,255,255,0.13); }
+    .step-val { font-size: 13px; font-weight: 500; color: #fff; min-width: 52px; text-align: center; }
+
+    .slider-wrap { padding: 2px 14px 6px; }
+    .slider-wrap input { width: 100%; accent-color: #1a6fd4; }
+
+    .info-row { display: flex; justify-content: space-between; padding: 4px 14px; font-size: 12px; }
+    .info-label { color: #666; }
+    .info-val { color: #ddd; font-weight: 500; }
+    .divider { height: 0.5px; background: rgba(255,255,255,0.07); margin: 6px 0; }
+
+    .period-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 8px; }
+    .period-select { background: rgba(255,255,255,0.06); border: 0.5px solid rgba(255,255,255,0.13); border-radius: 6px; color: #ddd; padding: 5px 8px; font-size: 12px; }
+
+    .extras { padding: 8px 14px 10px; border-top: 0.5px solid rgba(255,255,255,0.06); }
+    .extras-label { font-size: 10px; color: #555; margin-bottom: 5px; }
+    .tag-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tag { font-size: 10px; padding: 3px 7px; border-radius: 4px; border: 0.5px solid rgba(255,255,255,0.1); color: #888; }
+
+    .action-btn { display: block; width: calc(100% - 28px); margin: 8px 14px 14px; padding: 11px 0; font-size: 14px; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; text-align: center; transition: background 0.15s, transform 0.1s; }
+    .action-btn:active { transform: scale(0.98); }
+    .action-btn.buy { background: #1a6fd4; color: #fff; }
+    .action-btn.buy:hover { background: #1560c0; }
+    .action-btn.sell { background: #e2445c; color: #fff; }
+    .action-btn.sell:hover { background: #c83a50; }
+
+    .confirm-zone { display: none; background: #12141b; }
+    .confirm-zone.visible { display: block; }
+    .confirm-top { padding: 10px 14px 0; display: flex; align-items: center; gap: 10px; }
+    .back-btn { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.06); border: 0.5px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 10px; color: #bbb; font-size: 11px; cursor: pointer; transition: background 0.15s; }
+    .back-btn:hover { background: rgba(255,255,255,0.11); }
+    .confirm-heading { font-size: 13px; font-weight: 500; color: #fff; }
+
+    .summary-card { margin: 10px 14px; background: rgba(255,255,255,0.04); border: 0.5px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 10px 12px; }
+    .s-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+    .s-key { color: #777; }
+    .s-val { color: #e0e0e0; font-weight: 500; }
+    .s-divider { height: 0.5px; background: rgba(255,255,255,0.08); margin: 6px 0; }
+    .s-total { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+    .s-total-key { color: #aaa; }
+    .s-total-val { color: #4ADE80; font-weight: 600; }
+
+    .skip-row { margin: 4px 14px 0; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; padding: 4px 0; }
+    .skip-row input[type=checkbox] { margin-top: 2px; accent-color: #1a6fd4; cursor: pointer; flex-shrink: 0; }
+    .skip-label { font-size: 11px; color: #777; line-height: 1.5; }
+
+    .confirm-btn { display: block; width: calc(100% - 28px); margin: 8px 14px 14px; padding: 11px 0; font-size: 14px; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; text-align: center; transition: background 0.15s, transform 0.1s; }
+    .confirm-btn:active { transform: scale(0.98); }
+    .confirm-btn.buy { background: #1a6fd4; color: #fff; }
+    .confirm-btn.buy:hover { background: #1560c0; }
+    .confirm-btn.sell { background: #e2445c; color: #fff; }
+    .confirm-btn.sell:hover { background: #c83a50; }
+
+    .success-zone { display: none; padding: 28px 14px; text-align: center; }
+    .success-zone.visible { display: block; }
+    .success-icon { width: 48px; height: 48px; border-radius: 50%; background: rgba(74,222,128,0.12); border: 1.5px solid #4ADE80; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+    .success-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .success-sub { font-size: 12px; color: #777; line-height: 1.6; margin-bottom: 16px; }
+    .success-detail { background: rgba(255,255,255,0.04); border: 0.5px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; text-align: left; }
+    .new-order-btn { width: 100%; padding: 10px 0; background: rgba(255,255,255,0.07); border: 0.5px solid rgba(255,255,255,0.12); border-radius: 8px; color: #ccc; font-size: 13px; cursor: pointer; transition: background 0.15s; }
+    .new-order-btn:hover { background: rgba(255,255,255,0.12); }
+
+    .slide-up { animation: slideUp 0.22s ease; }
+    .slide-down { animation: slideDown 0.22s ease; }
+    @keyframes slideUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="panel" id="panel">
+    <div class="panel-header">
+      <div class="stock-badge">
+        <div class="stock-icon">A</div>
+        <div>
+          <div class="stock-name">BMRI</div>
+          <div class="stock-sub">Bank Mandiri Tbk.</div>
+        </div>
+      </div>
+      <div class="price-block">
+        <div class="price-main">4.500</div>
+        <div class="price-change">▲ 23,14 (+0,39%)</div>
+      </div>
+    </div>
+
+    <div class="tab-row">
+      <div class="tab buy-active" id="tab-buy" onclick="setTab('buy')">Beli</div>
+      <div class="tab sell-inactive" id="tab-sell" onclick="setTab('sell')">Jual</div>
+    </div>
+
+    <div id="form-fields">
+      <div class="ot-row">
+        <div class="ot-btn active" onclick="setOT(this)">Limit</div>
+        <div class="ot-btn" onclick="setOT(this)">Market</div>
+        <div class="ot-btn" onclick="setOT(this)">Advanced</div>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Harga</span>
+        <div class="stepper">
+          <div class="step-btn" onclick="adj('price',-50)">−</div>
+          <span class="step-val" id="price-val">4.500</span>
+          <div class="step-btn" onclick="adj('price',50)">+</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Lot</span>
+        <div class="stepper">
+          <div class="step-btn" onclick="adj('lot',-1)">−</div>
+          <span class="step-val" id="lot-val">100</span>
+          <div class="step-btn" onclick="adj('lot',1)">+</div>
+        </div>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" min="1" max="200" value="100" id="lot-slider" oninput="syncSlider(this.value)">
+      </div>
+      <div class="divider"></div>
+      <div class="info-row"><span class="info-label">Cash</span><span class="info-val">Rp30.334.929</span></div>
+      <div class="info-row"><span class="info-label">Trade Limit ×10</span><span class="info-val">Rp56.633.955</span></div>
+      <div class="divider"></div>
+      <div class="period-row">
+        <span class="field-label">Periode</span>
+        <select class="period-select" id="period-sel">
+          <option>Hari</option>
+          <option>GTC</option>
+          <option>GTD</option>
+        </select>
+      </div>
+      <div class="extras">
+        <div class="extras-label">Pengaturan Tambahan</div>
+        <div class="tag-row">
+          <div class="tag">Take Profit</div>
+          <div class="tag">Stop Loss</div>
+          <div class="tag">Trailing Stop</div>
+          <div class="tag">Split Order</div>
+        </div>
+      </div>
+      <button class="action-btn buy" id="main-action-btn" onclick="goConfirm()">Beli</button>
+    </div>
+
+    <div class="confirm-zone" id="confirm-zone">
+      <div class="confirm-top">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Edit order
+        </button>
+        <span class="confirm-heading">Review order</span>
+      </div>
+      <div class="summary-card">
+        <div class="s-row"><span class="s-key">Saham</span><span class="s-val">BMRI</span></div>
+        <div class="s-row"><span class="s-key">Tipe</span><span class="s-val" id="confirm-type">Beli · Limit</span></div>
+        <div class="s-row"><span class="s-key">Harga</span><span class="s-val" id="confirm-price">Rp4.500</span></div>
+        <div class="s-row"><span class="s-key">Lot</span><span class="s-val" id="confirm-lot">100 lot (10.000 lembar)</span></div>
+        <div class="s-row"><span class="s-key">Periode</span><span class="s-val" id="confirm-period">Hari ini</span></div>
+        <div class="s-divider"></div>
+        <div class="s-total">
+          <span class="s-total-key">Total (+ fee)</span>
+          <span class="s-total-val" id="confirm-total">Rp450.085</span>
+        </div>
+      </div>
+      <label class="skip-row">
+        <input type="checkbox" id="skip-confirm-cb">
+        <span class="skip-label">Jangan tampilkan konfirmasi ini lagi untuk order beli &amp; jual berikutnya</span>
+      </label>
+      <button class="confirm-btn buy" id="confirm-action-btn" onclick="goSuccess()">Konfirmasi Beli</button>
+    </div>
+
+    <div class="success-zone" id="success-zone">
+      <div class="success-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="success-title" id="success-title">Order Beli terkirim!</div>
+      <div class="success-sub" id="success-sub">Order beli BMRI kamu sedang diproses di bursa.</div>
+      <div class="success-detail">
+        <div class="s-row"><span class="s-key">Saham</span><span class="s-val">BMRI</span></div>
+        <div class="s-row"><span class="s-key">Harga</span><span class="s-val" id="s-price">Rp4.500</span></div>
+        <div class="s-row"><span class="s-key">Lot</span><span class="s-val" id="s-lot">100 lot</span></div>
+        <div class="s-row" style="padding-top:4px"><span class="s-key" style="color:#aaa;font-weight:500">Total</span><span class="s-val" style="color:#4ADE80;font-weight:600" id="s-total">Rp450.085</span></div>
+      </div>
+      <button class="new-order-btn" onclick="resetAll()">+ Order baru</button>
+    </div>
+  </div>
+
+  <script>
+    var state = { tab: 'buy', ot: 'Limit', price: 4500, lot: 100 };
+    var skipConfirm = false;
+
+    function fmt(n) { return n.toLocaleString('id-ID'); }
+    function calcTotal() {
+      var base = state.price * state.lot * 100;
+      return base + Math.round(base * 0.0015);
+    }
+
+    function setTab(t) {
+      state.tab = t;
+      document.getElementById('tab-buy').className = t === 'buy' ? 'tab buy-active' : 'tab buy-inactive';
+      document.getElementById('tab-sell').className = t === 'sell' ? 'tab sell-active' : 'tab sell-inactive';
+      var action = t === 'buy' ? 'Beli' : 'Jual';
+      var mainBtn = document.getElementById('main-action-btn');
+      mainBtn.className = 'action-btn ' + t;
+      mainBtn.textContent = action;
+      var cBtn = document.getElementById('confirm-action-btn');
+      cBtn.className = 'confirm-btn ' + t;
+      cBtn.textContent = 'Konfirmasi ' + action;
+      updateSummary();
+    }
+
+    function setOT(el) {
+      document.querySelectorAll('.ot-btn').forEach(function(b) { b.className = 'ot-btn'; });
+      el.className = 'ot-btn active';
+      state.ot = el.textContent.trim();
+    }
+
+    function adj(field, delta) {
+      if (field === 'price') {
+        state.price = Math.max(50, state.price + delta);
+        document.getElementById('price-val').textContent = fmt(state.price);
+      } else {
+        state.lot = Math.max(1, Math.min(200, state.lot + delta));
+        document.getElementById('lot-val').textContent = state.lot;
+        document.getElementById('lot-slider').value = state.lot;
+      }
+      updateSummary();
+    }
+
+    function syncSlider(v) {
+      state.lot = parseInt(v);
+      document.getElementById('lot-val').textContent = state.lot;
+      updateSummary();
+    }
+
+    function updateSummary() {
+      var action = state.tab === 'buy' ? 'Beli' : 'Jual';
+      document.getElementById('confirm-type').textContent = action + ' · ' + state.ot;
+      document.getElementById('confirm-price').textContent = 'Rp' + fmt(state.price);
+      document.getElementById('confirm-lot').textContent = state.lot + ' lot (' + fmt(state.lot * 100) + ' lembar)';
+      var pMap = { 'Hari':'Hari ini', 'GTC':'GTC', 'GTD':'GTD' };
+      var p = document.getElementById('period-sel').value;
+      document.getElementById('confirm-period').textContent = pMap[p] || p;
+      var total = calcTotal();
+      document.getElementById('confirm-total').textContent = 'Rp' + fmt(total);
+      document.getElementById('s-price').textContent = 'Rp' + fmt(state.price);
+      document.getElementById('s-lot').textContent = state.lot + ' lot';
+      document.getElementById('s-total').textContent = 'Rp' + fmt(total);
+      document.getElementById('success-title').textContent = 'Order ' + action + ' terkirim!';
+      document.getElementById('success-sub').textContent = 'Order ' + action.toLowerCase() + ' BMRI kamu sedang diproses di bursa.';
+    }
+
+    function goConfirm() {
+      if (skipConfirm) { goSuccess(); return; }
+      updateSummary();
+      document.getElementById('form-fields').style.display = 'none';
+      var cz = document.getElementById('confirm-zone');
+      cz.classList.add('visible', 'slide-up');
+      setTimeout(function() { cz.classList.remove('slide-up'); }, 300);
+    }
+
+    function goBack() {
+      document.getElementById('confirm-zone').classList.remove('visible');
+      var ff = document.getElementById('form-fields');
+      ff.style.display = '';
+      ff.classList.add('slide-down');
+      setTimeout(function() { ff.classList.remove('slide-down'); }, 300);
+    }
+
+    function goSuccess() {
+      if (document.getElementById('skip-confirm-cb').checked) skipConfirm = true;
+      document.getElementById('confirm-zone').classList.remove('visible');
+      document.getElementById('form-fields').style.display = 'none';
+      var sz = document.getElementById('success-zone');
+      sz.classList.add('visible', 'slide-up');
+      setTimeout(function() { sz.classList.remove('slide-up'); }, 300);
+    }
+
+    function resetAll() {
+      skipConfirm = document.getElementById('skip-confirm-cb').checked;
+      document.getElementById('success-zone').classList.remove('visible');
+      document.getElementById('confirm-zone').classList.remove('visible');
+      var ff = document.getElementById('form-fields');
+      ff.style.display = '';
+      ff.classList.add('slide-down');
+      setTimeout(function() { ff.classList.remove('slide-down'); }, 300);
+    }
+
+    updateSummary();
+  </script>
+</body>
+</html>
